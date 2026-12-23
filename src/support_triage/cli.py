@@ -1,4 +1,5 @@
-"""CLI: demo | evaluate | triage. All output is JSON."""
+"""CLI: demo | evaluate | triage | digest. JSON out, except the
+digest's default Markdown handover rendering."""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +7,7 @@ import json
 import sys
 import time
 
+from .digest import shift_digest
 from .engine import TriageEngine
 from .evaluation import evaluate
 from .models import CustomerTier, Ticket
@@ -60,8 +62,30 @@ def main(argv: list[str] | None = None) -> int:
     p_tri.add_argument("--users-affected", type=int, default=1)
     p_tri.add_argument("--queue-load", type=float, default=0.5)
 
+    p_dig = sub.add_parser(
+        "digest", help="shift-handover digest over a synthetic batch")
+    p_dig.add_argument("--seed", type=int, default=42)
+    p_dig.add_argument("--n", type=int, default=60)
+    p_dig.add_argument("--format", choices=("markdown", "json"),
+                       default="markdown")
+
     args = parser.parse_args(argv)
-    if args.command == "demo":
+    if args.command == "digest":
+        cases = generate_cases(seed=args.seed, n=args.n)
+        engine = TriageEngine(agents=default_agents())
+        now = max(c.now for c in cases)
+        queue = engine.triage_batch([c.ticket for c in cases], now=now,
+                                    queue_load=0.7)
+        digest = shift_digest(queue)
+        if args.format == "json":
+            print(json.dumps({
+                "demo": "synthetic tickets, shift-handover digest",
+                "digest": digest.to_dict()}, indent=2))
+        else:
+            print(digest.to_markdown())
+            print("_Synthetic demo tickets (seeded generator), "
+                  "not a real queue._")
+    elif args.command == "demo":
         print(json.dumps(_demo(args.seed), indent=2))
     elif args.command == "evaluate":
         print(json.dumps(evaluate(seed=args.seed, n=args.n), indent=2))

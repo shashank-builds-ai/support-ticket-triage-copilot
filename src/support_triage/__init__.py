@@ -7,6 +7,7 @@ human-approval gate, and a full audit trail. Stdlib only.
 """
 from .actions import plan_actions
 from .classify import category_scores, classify, severity_from_score
+from .digest import ShiftDigest, shift_digest
 from .duplicates import find_duplicates, similarity, token_set
 from .engine import TriageEngine
 from .evaluation import evaluate
@@ -21,9 +22,11 @@ __version__ = "0.1.0"
 __all__ = [
     "ActionKind", "Agent", "AuditEntry", "Category", "Classification",
     "CustomerTier", "DEFAULT_POLICY", "DuplicateMatch", "NextAction",
-    "QUEUE_BY_CATEGORY", "RoutingDecision", "Severity", "SlaAssessment",
+    "QUEUE_BY_CATEGORY", "RoutingDecision", "Severity", "ShiftDigest",
+    "SlaAssessment",
     "SyntheticCase", "Ticket", "TriageEngine", "TriageResult",
     "assess_sla", "category_scores", "classify", "default_agents",
     "evaluate", "find_duplicates", "generate_cases", "generate_tickets",
-    "plan_actions", "route", "severity_from_score", "similarity", "token_set",
+    "plan_actions", "route", "severity_from_score", "shift_digest",
+    "similarity", "token_set",
 ]

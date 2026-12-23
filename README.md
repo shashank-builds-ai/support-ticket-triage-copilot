@@ -30,7 +30,7 @@ From an actual run of `support-triage evaluate --seed 42 --n 400`:
 | SLA precision@25 (top-25 riskiest) | **0.72** (base breach rate 0.452) |
 
 Per-category recall ranges from 0.875 (outage — vague "something is wrong"
-tickets hide the category) to 0.98 (billing). 68 tests.
+tickets hide the category) to 0.98 (billing). 76 tests.
 
 ## The business problem
 
@@ -104,7 +104,7 @@ support-triage triage --subject "Platform down" \
   --body "Platform down for all users, production, urgent." \
   --tier enterprise --users-affected 500
 python examples/quickstart.py             # programmatic API
-pytest                                    # 68 tests
+pytest                                    # 76 tests
 ```
 
 Python API:
@@ -119,6 +119,30 @@ result = engine.triage(
            tier=CustomerTier.ENTERPRISE, users_affected=800),
     now=1_767_225_600.0 + 3600, queue_load=0.7)
 print(result.classification, result.routing, result.actions)
+```
+
+## Shift-handover digest
+
+Triage produces a per-ticket queue; a shift handover needs totals
+first, then the short watchlist that must not slip. `shift_digest`
+aggregates triage results into counts by category / severity (S1→S4)
+ / queue / owner load, the SLA watchlist (breached first, then
+high-risk, ordered by severity and remaining time), tickets awaiting
+human approval, unassigned tickets, and duplicate links — as a
+JSON-able dict for systems and a Markdown digest a lead can paste
+into the handover channel. It is a pure aggregation of results the
+engine already produced, so it can never disagree with the queue it
+summarises. The demo digest runs over seeded synthetic tickets.
+
+```bash
+support-triage digest --seed 42                  # Markdown handover
+support-triage digest --seed 42 --format json    # same digest as JSON
+```
+
+```python
+from support_triage import TriageEngine, shift_digest
+queue = TriageEngine(agents=agents).triage_batch(tickets, now=now)
+print(shift_digest(queue).to_markdown())
 ```
 
 ## Design choices
@@ -150,8 +174,9 @@ src/support_triage/
   engine.py      TriageEngine (audit, idempotency, batch queue)
   synthetic.py   seeded labelled generator
   evaluation.py  accuracy / duplicate P-R / SLA AUC / precision@k
-  cli.py         demo | evaluate | triage (JSON)
-tests/           68 tests
+  digest.py      shift-handover digest (counts, SLA watchlist, approvals)
+  cli.py         demo | evaluate | triage | digest (JSON/Markdown)
+tests/           76 tests
 examples/        tickets.json, quickstart.py
 ```
 
